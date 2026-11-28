@@ -11,9 +11,9 @@
         <AssemblyTitle>Tellico Collections</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.0</Version>
+        <Version>0.1.1</Version>
         <PackageId>SkyCD.Plugin.FileFormat.Tellico</PackageId>
-        <Description>Import Tellico archives (.tc) and XML exports. Original application https://tellico-project.org/</Description>
+        <Description>Import Tellico archives (.tc) and XML exports.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseFile>LICENSE</PackageLicenseFile>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.FileFormat.Tellico</PackageProjectUrl>
