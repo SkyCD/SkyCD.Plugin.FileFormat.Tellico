@@ -65,7 +65,7 @@ public sealed class TellicoPlugin : IFileFormatPluginCapability, IContentAwareFi
                 if (request.Source.CanSeek &&
                     !TellicoRecognizer.IsTellico(request.Source, request.FileName))
                 {
-                    throw new Exceptions.TellicoUnsupportedSchemaException("not a Tellico collection");
+                    throw new Exceptions.TellicoSignatureMismatchException();
                 }
             }
             finally

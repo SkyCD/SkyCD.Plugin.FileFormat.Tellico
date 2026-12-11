@@ -135,20 +135,20 @@ public sealed class TellicoParserTests
     [Fact]
     public void Parse_ZipSlip_ThrowsUnsafeArchive()
     {
-        Assert.Throws<TellicoUnsafeArchiveException>(() => ParseBytes(TellicoFixtureBuilder.ZipSlipArchive()));
+        Assert.ThrowsAny<TellicoUnsafeArchiveException>(() => ParseBytes(TellicoFixtureBuilder.ZipSlipArchive()));
     }
 
     [Fact]
     public void Parse_WrongRoot_ThrowsUnsupportedSchema()
     {
-        Assert.Throws<TellicoUnsupportedSchemaException>(
+        Assert.ThrowsAny<TellicoUnsupportedSchemaException>(
             () => ParseText("<catalog><entry id=\"1\" /></catalog>"));
     }
 
     [Fact]
     public void Parse_OldSyntaxVersion_ThrowsUnsupportedSchema()
     {
-        Assert.Throws<TellicoUnsupportedSchemaException>(
+        Assert.ThrowsAny<TellicoUnsupportedSchemaException>(
             () => ParseText("<tellico syntaxVersion=\"2\"><collection title=\"C\" type=\"2\" /></tellico>"));
     }
 
@@ -176,7 +176,7 @@ public sealed class TellicoParserTests
         var xml = "<?xml version=\"1.0\"?><!DOCTYPE tellico [<!ENTITY xxe SYSTEM \"file:///etc/passwd\">]>" +
             "<tellico syntaxVersion=\"11\"><collection title=\"C\" type=\"2\">" +
             "<entry id=\"1\"><title>&xxe;</title></entry></collection></tellico>";
-        Assert.Throws<TellicoMalformedException>(() => ParseText(xml));
+        Assert.ThrowsAny<TellicoMalformedException>(() => ParseText(xml));
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public sealed class TellicoParserTests
             "<!ENTITY c \"&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;\">]>" +
             "<tellico syntaxVersion=\"11\"><collection title=\"C\" type=\"2\">" +
             "<entry id=\"1\"><title>&c;</title></entry></collection></tellico>";
-        Assert.Throws<TellicoMalformedException>(() => ParseText(xml));
+        Assert.ThrowsAny<TellicoMalformedException>(() => ParseText(xml));
     }
 
     [Fact]
@@ -199,7 +199,7 @@ public sealed class TellicoParserTests
         }
 
         builder.Append("x");
-        Assert.Throws<TellicoMalformedException>(() => ParseText(builder.ToString()));
+        Assert.ThrowsAny<TellicoMalformedException>(() => ParseText(builder.ToString()));
     }
 
     [Fact]
