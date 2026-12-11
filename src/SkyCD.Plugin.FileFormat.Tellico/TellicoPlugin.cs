@@ -15,7 +15,7 @@ namespace SkyCD.Plugin.FileFormat.Tellico;
 /// <summary>
 /// File format capability plugin for importing Tellico collections:
 /// native <c>.tc</c> archives and plain Tellico XML exports (read-only).
-/// Collection items import as <c>entry</c> rows, never as files.
+/// Collection items retain their source entry classification as a catalog property.
 /// </summary>
 public sealed class TellicoPlugin : IFileReader, IContentAwareFileFormatCapability
 {
