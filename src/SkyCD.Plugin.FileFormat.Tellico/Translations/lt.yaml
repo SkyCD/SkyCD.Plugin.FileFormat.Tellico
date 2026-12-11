@@ -1,0 +1,27 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        tellico:
+          exceptions:
+            tellico_archive_entry_count_limit_exception: "Katalogas viršija palaikomą apdorojimo ribą."
+            tellico_archive_entry_size_limit_exception: "Katalogas viršija palaikomą apdorojimo ribą."
+            tellico_element_count_limit_exception: "Katalogas viršija palaikomą apdorojimo ribą."
+            tellico_empty_collection_exception: "Kataloge nėra tinkamų įrašų."
+            tellico_entity_declaration_unsupported_exception: "Katalogo formatas arba versija nepalaikoma."
+            tellico_entry_count_limit_exception: "Katalogas viršija palaikomą apdorojimo ribą."
+            tellico_mismatched_closing_element_exception: "Kataloge yra netinkamų duomenų."
+            tellico_missing_archive_document_exception: "Trūksta būtinos katalogo dalies."
+            tellico_missing_collection_elements_exception: "Trūksta būtinos katalogo dalies."
+            tellico_missing_collection_root_exception: "Trūksta būtinos katalogo dalies."
+            tellico_nested_field_definition_exception: "Kataloge yra netinkamų duomenų."
+            tellico_nesting_depth_limit_exception: "Katalogas viršija palaikomą apdorojimo ribą."
+            tellico_non_seekable_archive_exception: "Nepavyko nuskaityti katalogo."
+            tellico_signature_mismatch_exception: "Katalogo formatas arba versija nepalaikoma."
+            tellico_text_length_limit_exception: "Katalogas viršija palaikomą apdorojimo ribą."
+            tellico_unclosed_entry_fields_exception: "Kataloge yra netinkamų duomenų."
+            tellico_unexpected_document_root_exception: "Kataloge yra netinkamų duomenų."
+            tellico_unpacked_archive_size_limit_exception: "Katalogas viršija palaikomą apdorojimo ribą."
+            tellico_unsafe_archive_entry_path_exception: "Katalogo archyve yra nesaugus įrašo kelias."
+            tellico_unsupported_syntax_version_exception: "Katalogo formatas arba versija nepalaikoma."
+            tellico_xml_read_exception: "Nepavyko nuskaityti katalogo."

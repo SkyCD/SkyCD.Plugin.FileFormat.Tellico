@@ -1,3 +1,6 @@
+using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.Plugin.FileFormat.Tellico.Exceptions;
+using SkyCD.TestSupport;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,17 +15,16 @@ namespace SkyCD.Plugin.FileFormat.Tellico.Tests;
 
 public sealed class TellicoDetectionTests
 {
-    private readonly TellicoPlugin plugin = new();
+    private readonly TellicoPlugin plugin = new(new RecordingTranslationRegistry());
 
-    private async Task<FileFormatReadResult> ReadBytesAsync(byte[] bytes, string fileName)
+    private async Task<(IReadOnlyList<CatalogRecord> Rows, TellicoImportSummary Summary)> ReadBytesAsync(byte[] bytes, string fileName)
     {
-        using var stream = new MemoryStream(bytes);
-        return await plugin.ReadAsync(new FileFormatReadRequest
-        {
-            Source = stream,
-            FormatId = "tellico",
-            FileName = fileName
-        });
+        using var workspace = new TestWorkspace();
+        var path = workspace.GetPath(fileName);
+        await File.WriteAllBytesAsync(path, bytes);
+        var result = plugin.ReadAsync(path);
+        var rows = await result.Records.ToListAsync();
+        return (rows, Assert.IsType<TellicoImportSummary>(result.Metadata["importSummary"]));
     }
 
     [Fact]
@@ -89,68 +91,41 @@ public sealed class TellicoDetectionTests
     }
 
     [Fact]
-    public async Task ReadAsync_Archive_ReturnsRowsWithEntryKind()
+    public async Task ReadAsync_ArchivePreservesEntriesAndTheirMetadata()
     {
-        var result = await ReadBytesAsync(TellicoFixtureBuilder.BooksArchive(), "books.tc");
+        var (rows, summary) = await ReadBytesAsync(TellicoFixtureBuilder.BooksArchive(), "books.tc");
 
-        Assert.True(result.Success, result.Error);
-        var document = Assert.IsType<TellicoReportDocument>(result.Payload);
-        Assert.Equal(3, document.Count);
+        Assert.Equal(3, rows.Count);
+        var root = Assert.Single(rows, row => row.Kind == CatalogRecordKind.Media);
+        Assert.Equal("My Books", root.Name);
+        var entries = rows.Where(row => row.ParentId == root.Id).ToArray();
+        Assert.Equal(2, entries.Length);
+        Assert.All(entries, row => Assert.Equal("entry", row.Properties["Tellico.RecordKind"]));
 
-        var root = document.Rows[0];
-        Assert.Equal("media", root["kind"]);
-        Assert.Equal("My Books", root["name"]);
+        var dune = Assert.Single(entries, row => row.Name == "Dune");
+        Assert.Equal(1965L, dune.Properties["Pub_year"]);
+        Assert.Equal("Alice", dune.Properties["Borrower"]);
+        Assert.Equal("cover1", dune.Properties["Cover"]);
+        Assert.Equal("JPEG", dune.Properties["CoverFormat"]);
+        var neuromancer = Assert.Single(entries, row => row.Name == "Neuromancer");
+        Assert.Equal("kept verbatim", neuromancer.Properties["Tellico.unknown_field"]);
 
-        var entries = document.Rows.Skip(1).ToList();
-        Assert.All(entries, row => Assert.Equal("entry", row["kind"]));
-        Assert.Contains(entries, row => string.Equals((string)row["name"]!, "Dune", StringComparison.Ordinal));
-        Assert.Contains(entries, row => string.Equals((string)row["name"]!, "Neuromancer", StringComparison.Ordinal));
-
-        var dune = entries.Single(row => string.Equals((string)row["name"]!, "Dune", StringComparison.Ordinal));
-        var properties = Assert.IsType<Dictionary<string, object?>>(dune["properties"]);
-        Assert.Equal(1965L, properties["Pub_year"]);
-        Assert.Equal("Alice", properties["Borrower"]);
-        Assert.Equal("cover1", properties["Cover"]);
-        Assert.Equal("JPEG", properties["CoverFormat"]);
-        Assert.Equal("kept verbatim", Assert.IsType<Dictionary<string, object?>>(
-            entries.Single(row => string.Equals((string)row["name"]!, "Neuromancer", StringComparison.Ordinal))["properties"])["Tellico.unknown_field"]);
-
-        Assert.Equal(1, document.Summary.Collections);
-        Assert.Equal(2, document.Summary.Entries);
-        Assert.Equal("11", document.Summary.SyntaxVersion);
+        Assert.Equal(1, summary.Collections);
+        Assert.Equal(2, summary.Entries);
+        Assert.Equal("11", summary.SyntaxVersion);
     }
 
     [Fact]
-    public async Task ReadAsync_MusicXml_BuildsEntries()
+    public async Task ReadAsync_MusicXmlBuildsEntries()
     {
-        var result = await ReadBytesAsync(Encoding.UTF8.GetBytes(TellicoFixtureBuilder.MusicXml()), "music.xml");
+        var (rows, _) = await ReadBytesAsync(Encoding.UTF8.GetBytes(TellicoFixtureBuilder.MusicXml()), "music.xml");
 
-        Assert.True(result.Success, result.Error);
-        var document = Assert.IsType<TellicoReportDocument>(result.Payload);
-        Assert.Equal(3, document.Count);
-        Assert.Contains(document.Rows, row => string.Equals((string)row["name"]!, "Blue", StringComparison.Ordinal));
+        Assert.Equal(3, rows.Count);
+        Assert.Contains(rows, row => row.Name == "Blue");
     }
 
     [Fact]
-    public async Task ReadAsync_WrongRoot_ReturnsFailure()
-    {
-        var result = await ReadBytesAsync(Encoding.UTF8.GetBytes("<catalog/>"), "wrong.xml");
-
-        Assert.False(result.Success);
-        Assert.Contains("Tellico", result.Error);
-    }
-
-    [Fact]
-    public async Task WriteAsync_IsNotSupported()
-    {
-        await using var target = new MemoryStream();
-        var result = await plugin.WriteAsync(new FileFormatWriteRequest
-        {
-            Target = target,
-            FormatId = "tellico",
-            Payload = new object()
-        });
-
-        Assert.False(result.Success);
-    }
+    public Task ReadAsync_WrongRootPreservesTheSignatureError() =>
+        Assert.ThrowsAsync<TellicoSignatureMismatchException>(() =>
+            ReadBytesAsync(Encoding.UTF8.GetBytes("<catalog/>"), "wrong.xml"));
 }

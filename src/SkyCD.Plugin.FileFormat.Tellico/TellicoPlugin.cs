@@ -1,3 +1,7 @@
+using SkyCD.SDK.Localization;
+using SkyCD.SDK.Capabilities.Catalog;
+using System.Runtime.CompilerServices;
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Threading;
@@ -13,8 +17,15 @@ namespace SkyCD.Plugin.FileFormat.Tellico;
 /// native <c>.tc</c> archives and plain Tellico XML exports (read-only).
 /// Collection items import as <c>entry</c> rows, never as files.
 /// </summary>
-public sealed class TellicoPlugin : IFileFormatPluginCapability, IContentAwareFileFormatCapability
+public sealed class TellicoPlugin : IFileReader, IContentAwareFileFormatCapability
 {
+    public TellicoPlugin(ITranslationRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(TellicoPlugin).Assembly,
+            "SkyCD.Plugin.FileFormat.Tellico.Translations."));
+    }
+
     public FileFormatDescriptor SupportedFormat =>
         new(
             FormatId: "tellico",
@@ -53,66 +64,45 @@ public sealed class TellicoPlugin : IFileFormatPluginCapability, IContentAwareFi
         }
     }
 
-    public async Task<FileFormatReadResult> ReadAsync(
-        FileFormatReadRequest request,
-        CancellationToken cancellationToken = default)
+    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var initialPosition = request.Source.CanSeek ? request.Source.Position : -1;
-            try
-            {
-                if (request.Source.CanSeek &&
-                    !TellicoRecognizer.IsTellico(request.Source, request.FileName))
-                {
-                    throw new Exceptions.TellicoSignatureMismatchException();
-                }
-            }
-            finally
-            {
-                if (initialPosition >= 0 && request.Source.CanSeek)
-                {
-                    request.Source.Position = initialPosition;
-                }
-            }
-
-            request.Progress?.Report(10);
-
-            var parseResult = await Task.Run(
-                () => TellicoParser.Parse(request.Source, cancellationToken), cancellationToken);
-            request.Progress?.Report(50);
-
-            var document = TellicoHierarchyBuilder.Compose(parseResult);
-            request.Progress?.Report(100);
-
-            return new FileFormatReadResult
-            {
-                Success = true,
-                Payload = document
-            };
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            return new FileFormatReadResult
-            {
-                Success = false,
-                Error = exception.Message
-            };
-        }
+        var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
+        return new FileReadResult(ReadRecordsAsync(sourcePath, metadata, cancellationToken), metadata);
     }
 
-    public Task<FileFormatWriteResult> WriteAsync(
-        FileFormatWriteRequest request,
-        CancellationToken cancellationToken = default)
+    private static async IAsyncEnumerable<CatalogRecord> ReadRecordsAsync(
+        string sourcePath, Dictionary<string, object?> metadata, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        return Task.FromResult(new FileFormatWriteResult
+        cancellationToken.ThrowIfCancellationRequested();
+        await using var stream = File.OpenRead(sourcePath);
+        if (!TellicoRecognizer.IsTellico(stream, Path.GetFileName(sourcePath)))
+            throw new Exceptions.TellicoSignatureMismatchException();
+
+        stream.Position = 0;
+        var parsed = await Task.Run(() => TellicoParser.Parse(stream, cancellationToken), cancellationToken);
+        var document = TellicoHierarchyBuilder.Compose(parsed);
+        metadata["importSummary"] = document.Summary;
+        foreach (var row in document.Rows)
         {
-            Success = false,
-            Error = "Tellico collection export is not supported. Format is read-only."
-        });
+            cancellationToken.ThrowIfCancellationRequested();
+            var properties = (IReadOnlyDictionary<string, object?>)row["properties"]!;
+            var isMedia = (string)row["kind"]! == "media";
+            if (!isMedia)
+            {
+                properties = new Dictionary<string, object?>(properties, StringComparer.OrdinalIgnoreCase)
+                {
+                    ["Tellico.RecordKind"] = "entry"
+                };
+            }
+
+            yield return new CatalogRecord((string)row["nodeId"]!, (string)row["name"]!,
+                isMedia ? CatalogRecordKind.Media : CatalogRecordKind.File)
+            {
+                ParentId = (string?)row["parentId"],
+                Size = (long)row["sizeBytes"]!,
+                ChildrenCount = (long?)row.GetValueOrDefault("childrenCount") ?? 0,
+                Properties = properties
+            };
+        }
     }
 }

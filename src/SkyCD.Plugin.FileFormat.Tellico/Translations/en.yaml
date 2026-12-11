@@ -1,0 +1,27 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        tellico:
+          exceptions:
+            tellico_archive_entry_count_limit_exception: "The catalog exceeds a supported processing limit."
+            tellico_archive_entry_size_limit_exception: "The catalog exceeds a supported processing limit."
+            tellico_element_count_limit_exception: "The catalog exceeds a supported processing limit."
+            tellico_empty_collection_exception: "The catalog contains no usable entries."
+            tellico_entity_declaration_unsupported_exception: "The catalog format or version is unsupported."
+            tellico_entry_count_limit_exception: "The catalog exceeds a supported processing limit."
+            tellico_mismatched_closing_element_exception: "The catalog contains invalid data."
+            tellico_missing_archive_document_exception: "A required part of the catalog is missing."
+            tellico_missing_collection_elements_exception: "A required part of the catalog is missing."
+            tellico_missing_collection_root_exception: "A required part of the catalog is missing."
+            tellico_nested_field_definition_exception: "The catalog contains invalid data."
+            tellico_nesting_depth_limit_exception: "The catalog exceeds a supported processing limit."
+            tellico_non_seekable_archive_exception: "The catalog could not be read."
+            tellico_signature_mismatch_exception: "The catalog format or version is unsupported."
+            tellico_text_length_limit_exception: "The catalog exceeds a supported processing limit."
+            tellico_unclosed_entry_fields_exception: "The catalog contains invalid data."
+            tellico_unexpected_document_root_exception: "The catalog contains invalid data."
+            tellico_unpacked_archive_size_limit_exception: "The catalog exceeds a supported processing limit."
+            tellico_unsafe_archive_entry_path_exception: "The catalog archive contains an unsafe entry path."
+            tellico_unsupported_syntax_version_exception: "The catalog format or version is unsupported."
+            tellico_xml_read_exception: "The catalog could not be read."
