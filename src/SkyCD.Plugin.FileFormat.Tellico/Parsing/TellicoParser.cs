@@ -80,7 +80,7 @@ public static class TellicoParser
         }
         catch (Exception exception) when (exception is XmlException or IOException or DecoderFallbackException)
         {
-            throw new TellicoMalformedException(exception.Message);
+            throw new TellicoXmlReadException(exception);
         }
     }
 
@@ -108,7 +108,7 @@ public static class TellicoParser
     {
         if (!source.CanSeek)
         {
-            throw new TellicoMalformedException("collection archive stream must be seekable.");
+            throw new TellicoNonSeekableArchiveException();
         }
 
         using var archive = new ZipArchive(source, ZipArchiveMode.Read, leaveOpen: true);
@@ -123,20 +123,19 @@ public static class TellicoParser
             entryCount++;
             if (entryCount > MaxZipEntries)
             {
-                throw new TellicoUnsafeArchiveException(
-                    $"archive exceeds the maximum supported entry count of {MaxZipEntries}.");
+                throw new TellicoArchiveEntryCountLimitException(MaxZipEntries);
             }
 
             var name = entry.FullName.Replace('\\', '/');
             if (IsUnsafeEntryName(name))
             {
-                throw new TellicoUnsafeArchiveException($"archive entry has an unsafe path: '{entry.FullName}'.");
+                throw new TellicoUnsafeArchiveEntryPathException(entry.FullName);
             }
 
             totalBytes += entry.Length;
             if (entry.Length > MaxZipEntryBytes || totalBytes > MaxZipTotalBytes)
             {
-                throw new TellicoUnsafeArchiveException("archive exceeds the maximum supported unpacked size.");
+                throw new TellicoUnpackedArchiveSizeLimitException();
             }
 
             if (name.Equals(DocumentEntryName, StringComparison.OrdinalIgnoreCase))
@@ -152,8 +151,7 @@ public static class TellicoParser
         var document = documentEntry ?? legacyEntry;
         if (document is null)
         {
-            throw new TellicoUnsupportedSchemaException(
-                $"archive has no '{DocumentEntryName}' document entry.");
+            throw new TellicoMissingArchiveDocumentException(DocumentEntryName);
         }
 
         using var documentStream = new MemoryStream();
@@ -170,7 +168,7 @@ public static class TellicoParser
         }
         catch (Exception exception) when (exception is XmlException or IOException or DecoderFallbackException)
         {
-            throw new TellicoMalformedException(exception.Message);
+            throw new TellicoXmlReadException(exception);
         }
     }
 
@@ -208,7 +206,7 @@ public static class TellicoParser
             total += read;
             if (total > maxBytes)
             {
-                throw new TellicoUnsafeArchiveException("archive entry exceeds the maximum supported size.");
+                throw new TellicoArchiveEntrySizeLimitException();
             }
 
             target.Write(buffer, 0, read);
@@ -235,8 +233,7 @@ public static class TellicoParser
                     if (!string.IsNullOrEmpty(reader.Value) &&
                         reader.Value.Contains("<!ENTITY", StringComparison.OrdinalIgnoreCase))
                     {
-                        throw new TellicoMalformedException(
-                            "document type entity declarations are not supported.");
+                        throw new TellicoEntityDeclarationUnsupportedException();
                     }
 
                     break;
@@ -244,13 +241,12 @@ public static class TellicoParser
                     elementCount++;
                     if (elementCount > MaxEntries * 100)
                     {
-                        throw new TellicoMalformedException("collection exceeds the maximum supported element count.");
+                        throw new TellicoElementCountLimitException();
                     }
 
                     if (reader.Depth > MaxDepth)
                     {
-                        throw new TellicoMalformedException(
-                            $"collection nesting exceeds the maximum supported depth of {MaxDepth}.");
+                        throw new TellicoNestingDepthLimitException(MaxDepth);
                     }
 
                     if (!rootSeen)
@@ -258,8 +254,7 @@ public static class TellicoParser
                         rootSeen = true;
                         if (!reader.LocalName.Equals(TellicoElementNames.RootElement, StringComparison.OrdinalIgnoreCase))
                         {
-                            throw new TellicoUnsupportedSchemaException(
-                                $"expected {TellicoElementNames.RootElement} root, found '{reader.LocalName}'.");
+                            throw new TellicoUnexpectedDocumentRootException(TellicoElementNames.RootElement, reader.LocalName);
                         }
 
                         syntaxVersion = ReadAttribute(reader, TellicoElementNames.SyntaxVersionAttribute);
@@ -286,7 +281,7 @@ public static class TellicoParser
                     {
                         if (current.PendingField is not null)
                         {
-                            throw new TellicoMalformedException("Nested field definitions are not supported.");
+                            throw new TellicoNestedFieldDefinitionException();
                         }
 
                         current.PendingField = ReadFieldDefinition(reader);
@@ -323,8 +318,7 @@ public static class TellicoParser
                         var created = current.EntryCount + 1;
                         if (created > MaxEntries)
                         {
-                            throw new TellicoMalformedException(
-                                $"collection exceeds the maximum supported entry count of {MaxEntries}.");
+                            throw new TellicoEntryCountLimitException(MaxEntries);
                         }
 
                         entry = new EntryState(ReadAttribute(reader, TellicoElementNames.IdElement));
@@ -466,7 +460,7 @@ public static class TellicoParser
                     {
                         if (frames.Count > 0)
                         {
-                            throw new TellicoMalformedException("entry has unclosed field elements.");
+                            throw new TellicoUnclosedEntryFieldsException();
                         }
 
                         current.FinishEntry(entry);
@@ -477,8 +471,7 @@ public static class TellicoParser
                         var frame = frames.Peek();
                         if (!reader.LocalName.Equals(frame.Name, StringComparison.Ordinal))
                         {
-                            throw new TellicoMalformedException(
-                                $"mismatched element: expected closing '{frame.Name}', found '{reader.LocalName}'.");
+                            throw new TellicoMismatchedClosingElementException(frame.Name, reader.LocalName);
                         }
 
                         frames.Pop();
@@ -498,12 +491,12 @@ public static class TellicoParser
 
         if (!rootSeen)
         {
-            throw new TellicoMalformedException("XML document has no collection root element.");
+            throw new TellicoMissingCollectionRootException();
         }
 
         if (collections.Count == 0)
         {
-            throw new TellicoUnsupportedSchemaException("document contains no collection elements.");
+            throw new TellicoMissingCollectionElementsException();
         }
 
         if (collections.TrueForAll(static collection => collection.Entries.Count == 0))
@@ -518,7 +511,7 @@ public static class TellicoParser
     {
         if (builder.Length + value.Length > maxChars)
         {
-            throw new TellicoMalformedException($"{what} text exceeds the maximum supported length.");
+            throw new TellicoTextLengthLimitException(what);
         }
 
         builder.Append(value);
@@ -1012,8 +1005,7 @@ public static class TellicoParser
                 }
                 else if (version < TellicoElementNames.MinimumSupportedSyntaxVersion)
                 {
-                    throw new TellicoUnsupportedSchemaException(
-                        $"syntax version {version} predates the supported element/field layout (minimum {TellicoElementNames.MinimumSupportedSyntaxVersion}).");
+                    throw new TellicoUnsupportedSyntaxVersionException(version, TellicoElementNames.MinimumSupportedSyntaxVersion);
                 }
             }
             else
