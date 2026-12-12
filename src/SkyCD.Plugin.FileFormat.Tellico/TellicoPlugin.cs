@@ -82,21 +82,17 @@ public sealed class TellicoPlugin : IFileReader, IContentAwareFileFormatCapabili
         var parsed = await Task.Run(() => TellicoParser.Parse(stream, cancellationToken), cancellationToken);
         var document = TellicoHierarchyBuilder.Compose(parsed);
         metadata["importSummary"] = document.Summary;
+        metadata["tellico.collections"] = document.CollectionsMetadata;
         foreach (var row in document.Rows)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var properties = (IReadOnlyDictionary<string, object?>)row["properties"]!;
-            var isMedia = (string)row["kind"]! == "media";
-            if (!isMedia)
+            var properties = new Dictionary<string, object?>(
+                (IReadOnlyDictionary<string, object?>)row["properties"]!, StringComparer.OrdinalIgnoreCase)
             {
-                properties = new Dictionary<string, object?>(properties, StringComparer.OrdinalIgnoreCase)
-                {
-                    ["Tellico.RecordKind"] = "entry"
-                };
-            }
+                ["Tellico.RecordKind"] = "entry"
+            };
 
-            yield return new CatalogRecord((string)row["nodeId"]!, (string)row["name"]!,
-                isMedia ? CatalogRecordKind.Media : CatalogRecordKind.File)
+            yield return new CatalogRecord((string)row["nodeId"]!, (string)row["name"]!, CatalogRecordKind.File)
             {
                 ParentId = (string?)row["parentId"],
                 Size = (long)row["sizeBytes"]!,

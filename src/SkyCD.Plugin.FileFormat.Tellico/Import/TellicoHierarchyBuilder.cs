@@ -9,7 +9,7 @@ namespace SkyCD.Plugin.FileFormat.Tellico.Import;
 
 /// <summary>
 /// Maps a parsed Tellico collection onto catalog rows consumed by the normal
-/// catalog loader: one media node per collection plus one leaf row per entry.
+/// catalog loader: one root-level row per entry.
 /// Entries use kind <c>entry</c> (never <c>file</c>): Tellico items are
 /// collection objects, not filesystem files, and the loader maps the entry
 /// kind explicitly. Node ids embed the collection index and the Tellico
@@ -21,6 +21,7 @@ public static class TellicoHierarchyBuilder
     {
         var rows = new List<Dictionary<string, object?>>();
         var usedNodeIds = new HashSet<string>(StringComparer.Ordinal);
+        var collectionsMetadata = new List<Dictionary<string, object?>>();
         var totalEntries = 0;
         var totalSkipped = 0;
         var notes = new List<string>();
@@ -28,7 +29,7 @@ public static class TellicoHierarchyBuilder
         for (var collectionIndex = 0; collectionIndex < parseResult.Collections.Count; collectionIndex++)
         {
             var collection = parseResult.Collections[collectionIndex];
-            var rootNodeId = MakeUniqueNodeId($"tellico:collection:{collectionIndex}", usedNodeIds);
+            var entryIds = new List<string>();
 
             var rootProperties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
             {
@@ -54,15 +55,10 @@ public static class TellicoHierarchyBuilder
             }
 
             var loansByEntry = collection.Loans.ToLookup(loan => loan.EntryRef, StringComparer.OrdinalIgnoreCase);
-            rows.Add(new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+            collectionsMetadata.Add(new Dictionary<string, object?>(StringComparer.Ordinal)
             {
-                ["nodeId"] = rootNodeId,
-                ["parentId"] = null,
-                ["kind"] = "media",
-                ["name"] = string.IsNullOrWhiteSpace(collection.Title) ? "Tellico Collection" : collection.Title,
-                ["sizeBytes"] = 0L,
-                ["childrenCount"] = (long)collection.Entries.Count(item => item is not null),
-                ["properties"] = rootProperties
+                ["properties"] = rootProperties,
+                ["entryIds"] = entryIds
             });
 
             foreach (var item in collection.Entries)
@@ -75,6 +71,7 @@ public static class TellicoHierarchyBuilder
                 totalEntries++;
                 var nodeId = MakeUniqueNodeId(
                     $"tellico:{collectionIndex}:{Sanitize(item.Id)}", usedNodeIds);
+                entryIds.Add(nodeId);
                 var name = ResolveName(item);
                 var properties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
                 {
@@ -102,7 +99,7 @@ public static class TellicoHierarchyBuilder
                 rows.Add(new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
                 {
                     ["nodeId"] = nodeId,
-                    ["parentId"] = rootNodeId,
+                    ["parentId"] = null,
                     ["kind"] = "entry",
                     ["name"] = name,
                     ["sizeBytes"] = 0L,
@@ -124,7 +121,7 @@ public static class TellicoHierarchyBuilder
         };
         summary.Notes.AddRange(notes);
 
-        return new TellicoReportDocument(rows, summary);
+        return new TellicoReportDocument(rows, summary) { CollectionsMetadata = collectionsMetadata };
     }
 
     private static string ResolveName(TellicoEntry item)
