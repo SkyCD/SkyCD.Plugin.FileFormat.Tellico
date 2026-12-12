@@ -95,11 +95,9 @@ public sealed class TellicoDetectionTests
     {
         var (rows, summary) = await ReadBytesAsync(TellicoFixtureBuilder.BooksArchive(), "books.tc");
 
-        Assert.Equal(3, rows.Count);
-        var root = Assert.Single(rows, row => row.Kind == CatalogRecordKind.Media);
-        Assert.Equal("My Books", root.Name);
-        var entries = rows.Where(row => row.ParentId == root.Id).ToArray();
-        Assert.Equal(2, entries.Length);
+        Assert.Equal(2, rows.Count);
+        var entries = rows.ToArray();
+        Assert.All(entries, row => Assert.Null(row.ParentId));
         Assert.All(entries, row => Assert.Equal("entry", row.Properties["Tellico.RecordKind"]));
 
         var dune = Assert.Single(entries, row => row.Name == "Dune");
@@ -120,8 +118,39 @@ public sealed class TellicoDetectionTests
     {
         var (rows, _) = await ReadBytesAsync(Encoding.UTF8.GetBytes(TellicoFixtureBuilder.MusicXml()), "music.xml");
 
-        Assert.Equal(3, rows.Count);
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, row => Assert.Null(row.ParentId));
         Assert.Contains(rows, row => row.Name == "Blue");
+    }
+
+    [Fact]
+    public async Task ReadAsync_MultipleCollectionsKeepEntryAssociationsWithoutWrappers()
+    {
+        const string xml = """
+            <tellico syntaxVersion="11" xmlns="http://periapsis.org/tellico/">
+              <collection title="Same" type="2">
+                <fields><field name="title" title="Title" type="1"/></fields>
+                <entry id="1"><title>First</title></entry>
+              </collection>
+              <collection title="Same" type="2">
+                <fields><field name="title" title="Title" type="1"/></fields>
+                <entry id="1"><title>Second</title></entry>
+              </collection>
+            </tellico>
+            """;
+        using var workspace = new TestWorkspace();
+        var path = workspace.GetPath("multiple.xml");
+        await File.WriteAllTextAsync(path, xml);
+        var result = plugin.ReadAsync(path);
+        var entries = await result.Records.ToListAsync();
+        var collections = Assert.IsAssignableFrom<IReadOnlyList<Dictionary<string, object?>>>(result.Metadata["tellico.collections"]);
+
+        Assert.Equal(2, entries.Count);
+        Assert.All(entries, entry => Assert.Null(entry.ParentId));
+        Assert.Equal(2, collections.Count);
+        Assert.Equal([entries[0].Id], Assert.IsType<List<string>>(collections[0]["entryIds"]));
+        Assert.Equal([entries[1].Id], Assert.IsType<List<string>>(collections[1]["entryIds"]));
+        Assert.NotEqual(entries[0].Id, entries[1].Id);
     }
 
     [Fact]

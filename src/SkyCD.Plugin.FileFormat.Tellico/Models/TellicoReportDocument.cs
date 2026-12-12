@@ -13,6 +13,8 @@ public sealed class TellicoReportDocument(
 {
     public TellicoImportSummary Summary { get; } = summary;
 
+    public IReadOnlyList<Dictionary<string, object?>> CollectionsMetadata { get; init; } = [];
+
     public IReadOnlyList<Dictionary<string, object?>> Rows { get; } = rows;
 
     public int Count => Rows.Count;
