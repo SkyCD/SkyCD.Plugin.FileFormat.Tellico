@@ -13,7 +13,7 @@ public sealed class PluginAssemblyTests
     public void AssemblyExposesTheReaderAndRegistersImportErrorTranslations(string culture)
     {
         Assert.Single(typeof(TellicoPlugin).GetConstructors());
-        var registry = new RecordingTranslationRegistry();
+        var registry = new RecordingTranslationService();
         var reader = Assert.IsAssignableFrom<IFileReader>(new TellicoPlugin(registry));
         Assert.False(reader.SupportedFormat.CanWrite);
         Assert.IsNotAssignableFrom<IFileWriter>(reader);

@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Capabilities.Catalog;
 using System.Runtime.CompilerServices;
@@ -19,7 +20,7 @@ namespace SkyCD.Plugin.FileFormat.Tellico;
 /// </summary>
 public sealed class TellicoPlugin : IFileReader, IContentAwareFileFormatCapability
 {
-    public TellicoPlugin(ITranslationRegistry registry)
+    public TellicoPlugin(ITranslationService registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
         registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(TellicoPlugin).Assembly,
