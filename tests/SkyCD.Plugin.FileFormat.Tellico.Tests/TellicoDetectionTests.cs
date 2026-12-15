@@ -15,7 +15,7 @@ namespace SkyCD.Plugin.FileFormat.Tellico.Tests;
 
 public sealed class TellicoDetectionTests
 {
-    private readonly TellicoPlugin plugin = new(new RecordingTranslationRegistry());
+    private readonly TellicoPlugin plugin = new(new RecordingTranslationService());
 
     private async Task<(IReadOnlyList<CatalogRecord> Rows, TellicoImportSummary Summary)> ReadBytesAsync(byte[] bytes, string fileName)
     {
