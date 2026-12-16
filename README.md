@@ -101,5 +101,3 @@ Not supported:
 
   The tests build their own sample Tellico files in memory, so running them needs no Tellico
   installation.
-
-Licensed under [MIT](LICENSE). Bundled dependencies keep their own licenses.
