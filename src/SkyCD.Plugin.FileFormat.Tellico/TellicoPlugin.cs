@@ -98,7 +98,7 @@ public sealed class TellicoPlugin : IFileReader, IContentAwareFileFormatCapabili
                 ParentId = (string?)row["parentId"],
                 Size = (long)row["sizeBytes"]!,
                 ChildrenCount = (long?)row.GetValueOrDefault("childrenCount") ?? 0,
-                Properties = properties
+                Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
             };
         }
     }
