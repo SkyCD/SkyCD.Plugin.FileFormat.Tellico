@@ -4,14 +4,14 @@
 [![Downloads](https://img.shields.io/github/downloads/SkyCD/SkyCD.Plugin.FileFormat.Tellico/total?style=flat-square)](https://github.com/SkyCD/SkyCD.Plugin.FileFormat.Tellico/releases)
 [![SkyCD v3.0+](https://img.shields.io/badge/SkyCD-v3.0%2B-blue?style=flat-square)](https://github.com/SkyCD/SkyCD/releases)
 
-# Tellico
+# Tellico Fileformats (readonly)
 
 This plugin lets SkyCD open collections saved by [Tellico](https://tellico-project.org/), a free
 program for keeping track of what you own: books, music, videos, coins and other things you collect.
 With the plugin installed, a Tellico file opens as an ordinary SkyCD catalog: one entry per item the
 file records, carrying the details Tellico stored, such as the author, the year and a rating, and you
 can search them like any other catalog. SkyCD opens both Tellico's `.tc` collection files and the
-plain text XML export of a collection. Importing is read-only: SkyCD never changes the original file
+plain text XML export of a collection. Opening is read-only: SkyCD never changes the original file
 and cannot save this format back.
 
 ## Installation
@@ -19,7 +19,7 @@ and cannot save this format back.
 ### From the SkyCD marketplace (recommended)
 
 1. Open SkyCD and go to **Options → Plugins**.
-2. Search for "Tellico" in the marketplace and choose **Install**.
+2. Search for "Tellico Fileformats (readonly)" in the marketplace and choose **Install**.
 3. SkyCD activates the plugin; restart is not required.
 
 ### Manual installation
