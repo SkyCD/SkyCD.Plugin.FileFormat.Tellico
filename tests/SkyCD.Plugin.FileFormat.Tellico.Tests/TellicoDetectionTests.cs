@@ -1,4 +1,6 @@
+using SkyCD.Testing;
 using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Models;
 using SkyCD.Plugin.FileFormat.Tellico.Exceptions;
 using SkyCD.TestSupport;
 using System;
@@ -17,14 +19,15 @@ public sealed class TellicoDetectionTests
 {
     private readonly TellicoPlugin plugin = new(new RecordingTranslationService());
 
-    private async Task<(IReadOnlyList<CatalogRecord> Rows, TellicoImportSummary Summary)> ReadBytesAsync(byte[] bytes, string fileName)
+    private async Task<(IReadOnlyList<CatalogItem> Rows, TellicoImportSummary Summary)> ReadBytesAsync(byte[] bytes, string fileName)
     {
         using var workspace = new TestWorkspace();
         var path = workspace.GetPath(fileName);
         await File.WriteAllBytesAsync(path, bytes);
-        var result = plugin.ReadAsync(path);
-        var rows = await result.Records.ToListAsync();
-        return (rows, Assert.IsType<TellicoImportSummary>(result.Metadata["importSummary"]));
+        using var result = new InMemoryCatalogRepository();
+        await plugin.ReadAsync(path, result);
+        var rows = await result.Items.GetAll().ToListAsync();
+        return (rows, Assert.IsType<TellicoImportSummary>(result.Properties["importSummary"]));
     }
 
     [Fact]
@@ -141,9 +144,10 @@ public sealed class TellicoDetectionTests
         using var workspace = new TestWorkspace();
         var path = workspace.GetPath("multiple.xml");
         await File.WriteAllTextAsync(path, xml);
-        var result = plugin.ReadAsync(path);
-        var entries = await result.Records.ToListAsync();
-        var collections = Assert.IsAssignableFrom<IReadOnlyList<Dictionary<string, object?>>>(result.Metadata["tellico.collections"]);
+        using var result = new InMemoryCatalogRepository();
+        await plugin.ReadAsync(path, result);
+        var entries = await result.Items.GetAll().ToListAsync();
+        var collections = Assert.IsAssignableFrom<IReadOnlyList<Dictionary<string, object?>>>(result.Properties["tellico.collections"]);
 
         Assert.Equal(2, entries.Count);
         Assert.All(entries, entry => Assert.Null(entry.ParentId));
