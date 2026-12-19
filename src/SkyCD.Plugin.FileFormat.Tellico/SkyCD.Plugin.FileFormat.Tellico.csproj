@@ -9,12 +9,12 @@
         <Nullable>enable</Nullable>
         <Company>SkyCD</Company>
         <Authors>SkyCD</Authors>
-        <AssemblyTitle>Tellico Collections</AssemblyTitle>
+        <AssemblyTitle>Tellico Fileformats (readonly)</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
         <Version>0.1.6</Version>
         <PackageId>SkyCD.Plugin.FileFormat.Tellico</PackageId>
-        <Description>Import Tellico archives (.tc) and XML exports.</Description>
+        <Description>Open Tellico archives (.tc) and XML exports in read-only mode.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.FileFormat.Tellico</PackageProjectUrl>
