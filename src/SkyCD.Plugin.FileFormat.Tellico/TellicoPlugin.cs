@@ -1,4 +1,5 @@
 using SkyCD.SDK.Services;
+using SkyCD.SDK.Models;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Capabilities.Catalog;
 using System.Runtime.CompilerServices;
@@ -65,13 +66,17 @@ public sealed class TellicoPlugin : IFileReader, IContentAwareFileFormatCapabili
         }
     }
 
-    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
+    public async Task ReadAsync(string sourcePath, ICatalog catalog, CancellationToken cancellationToken = default)
     {
         var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
-        return new FileReadResult(ReadRecordsAsync(sourcePath, metadata, cancellationToken), metadata);
+        await catalog.Items.ReplaceAsync(ReadRecordsAsync(sourcePath, metadata, cancellationToken), cancellationToken);
+        foreach (var (name, value) in metadata)
+        {
+            catalog.Properties[name] = value;
+        }
     }
 
-    private static async IAsyncEnumerable<CatalogRecord> ReadRecordsAsync(
+    private static async IAsyncEnumerable<CatalogItem> ReadRecordsAsync(
         string sourcePath, Dictionary<string, object?> metadata, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -93,7 +98,7 @@ public sealed class TellicoPlugin : IFileReader, IContentAwareFileFormatCapabili
                 ["Tellico.RecordKind"] = "entry"
             };
 
-            yield return new CatalogRecord((string)row["nodeId"]!, (string)row["name"]!, CatalogRecordKind.File)
+            yield return new CatalogItem((string)row["nodeId"]!, (string)row["name"]!, CatalogItemKind.File)
             {
                 ParentId = (string?)row["parentId"],
                 Size = (long)row["sizeBytes"]!,
