@@ -12,7 +12,7 @@
         <AssemblyTitle>Tellico Fileformats (readonly)</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.6</Version>
+        <Version>0.1.7</Version>
         <PackageId>SkyCD.Plugin.FileFormat.Tellico</PackageId>
         <Description>Open Tellico archives (.tc) and XML exports in read-only mode.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>

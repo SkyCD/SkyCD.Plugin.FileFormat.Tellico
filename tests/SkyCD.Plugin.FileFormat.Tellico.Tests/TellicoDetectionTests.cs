@@ -1,6 +1,6 @@
 using SkyCD.Testing;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Models;
+
+using SkyCD.SDK.Database.Catalog.Items;
 using SkyCD.Plugin.FileFormat.Tellico.Exceptions;
 using SkyCD.TestSupport;
 using System;
@@ -9,7 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
+
 using Xunit;
 using SkyCD.Plugin.FileFormat.Tellico.Models;
 
