@@ -1,14 +1,16 @@
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Models;
 using SkyCD.SDK.Localization;
-using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
+
 using System.Runtime.CompilerServices;
 using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.FileFormats;
+using SkyCD.SDK.FileFormats.Detection;
+using SkyCD.SDK.FileFormats.Reading;
 using SkyCD.Plugin.FileFormat.Tellico.Import;
 using SkyCD.Plugin.FileFormat.Tellico.Parsing;
 
@@ -19,7 +21,7 @@ namespace SkyCD.Plugin.FileFormat.Tellico;
 /// native <c>.tc</c> archives and plain Tellico XML exports (read-only).
 /// Collection items retain their source entry classification as a catalog property.
 /// </summary>
-public sealed class TellicoPlugin : IFileReader, IContentAwareFileFormatCapability
+public sealed class TellicoPlugin : IFileReaderCapability, IContentAwareFileFormatCapability
 {
     public TellicoPlugin(ITranslationService registry)
     {
@@ -103,7 +105,7 @@ public sealed class TellicoPlugin : IFileReader, IContentAwareFileFormatCapabili
                 ParentId = (string?)row["parentId"],
                 Size = (long)row["sizeBytes"]!,
                 ChildrenCount = (long?)row.GetValueOrDefault("childrenCount") ?? 0,
-                Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
+                Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection(properties)
             };
         }
     }
